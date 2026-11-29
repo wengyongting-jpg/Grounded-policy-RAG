@@ -1,2 +1,5 @@
-# Keep the checksum manifest LF-only so `sha256sum -c` works on Linux CI.
+# Keep the checksum manifest and the frozen evidence LF-only.
+# sha256sum -c runs in Linux CI, and hashes must be computed on the same bytes
+# that are checked out there.
 evaluation/results/frozen/SHA256SUMS text eol=lf
+evaluation/results/frozen/*.json text eol=lf
