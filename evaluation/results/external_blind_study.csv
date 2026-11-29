@@ -1,0 +1,1 @@
+participant_id,question_id,question_text,external_author,corpus_access_before_writing,challenge_type,expected_action,observed_action,route_correct,readability_1_5,failure_flag,blocking_point_verbatim,facilitator_notes

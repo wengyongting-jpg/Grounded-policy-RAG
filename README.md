@@ -56,7 +56,10 @@ metric, rather than reading a stale grading snapshot.
 - Synthetic, single-author corpus: results do not establish real-policy performance.
 - 83.33% rests on 12 answerable cases; one case moves it by 8.3 points.
 - TF-IDF only; BM25/embedding baselines are not measured yet.
-- The user study is written but not conducted (`docs/user_study_protocol.md`).
+- Neither human study has been conducted: the task-time protocol
+  (`docs/user_study_protocol.md`) and external blind-question protocol
+  (`docs/external_blind_question_protocol.md`) have header-only CSVs and report no
+  participant metrics.
 - Numbers come from one executed model run.
 
 ## Documentation
