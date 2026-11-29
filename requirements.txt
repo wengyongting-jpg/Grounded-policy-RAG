@@ -1,4 +1,4 @@
-# PE6201 Grounded Enterprise Policy & Procedure Assistant — dependencies
+# PE6201 Grounded Policy Assistant — dependencies
 #
 # Stage 1 (keyword baseline): uses only the Python standard library — nothing
 # below is required for baseline/keyword_search.py.

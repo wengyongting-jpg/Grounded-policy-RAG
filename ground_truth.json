@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "description": "Fixed ground truth evaluation set for the Grounded Enterprise Policy & Procedure Assistant (PE6201). Locked BEFORE the RAG system was implemented or evaluated, to avoid tuning test cases to match RAG output.",
+    "description": "Fixed ground truth evaluation set for the Grounded Policy Assistant (PE6201). Locked BEFORE the RAG system was implemented or evaluated, to avoid tuning test cases to match RAG output.",
     "corpus_version": "16-document synthetic SynthCorp procurement policy corpus (15 policy files/, files 01-16 -- file 16 added as a superseded/outdated policy version; see amendment note)",
     "num_cases": 22,
     "categories": [

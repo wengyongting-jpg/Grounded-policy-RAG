@@ -1,6 +1,6 @@
 # Grounded Policy Assistant
 
-[![CI](https://github.com/wengyongting-jpg/individual/actions/workflows/ci.yml/badge.svg)](https://github.com/wengyongting-jpg/individual/actions/workflows/ci.yml)
+[![CI](https://github.com/wengyongting-jpg/Grounded-policy-RAG/actions/workflows/ci.yml/badge.svg)](https://github.com/wengyongting-jpg/Grounded-policy-RAG/actions/workflows/ci.yml)
 
 A procurement-policy assistant that **decides before it generates**: retrieval and
 deterministic thresholds choose answer / clarify / abstain, and the model only
@@ -65,11 +65,6 @@ metric, rather than reading a stale grading snapshot.
 ## Documentation
 
 - `docs/` — methodology, failures, product north star and decision retrospective.
-
-## Module 2 — Text-to-SQL
-
-The JOIN-path agent is kept in a separate, currently private repository and is not
-vendored here.
 
 ## License
 

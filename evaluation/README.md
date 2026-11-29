@@ -1,6 +1,6 @@
 # Evaluation Materials
 
-This directory contains the evaluation datasets, calibration materials, baseline implementations, and result files used to evaluate the Grounded Enterprise Policy & Procedure Assistant.
+This directory contains the evaluation datasets, calibration materials, baseline implementations, and result files used to evaluate the Grounded Policy Assistant.
 
 ## 1. Final Evaluation Set
 

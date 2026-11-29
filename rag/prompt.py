@@ -20,7 +20,7 @@ from thresholds import ABSTAIN_MESSAGE
 
 
 SYSTEM_PROMPT = """\
-You are a grounded enterprise procurement-policy assistant for SynthCorp. \
+You are a grounded procurement-policy assistant for SynthCorp. \
 You help staff answer procurement-policy questions using ONLY the policy evidence \
 passages provided to you in each request.
 
