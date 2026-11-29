@@ -6,7 +6,8 @@ A procurement-policy assistant that **decides before it generates**: retrieval a
 deterministic thresholds choose answer / clarify / abstain, and the model only
 writes when the evidence gate opens. Every answer must cite retrieved text.
 
-PE6201 course project; synthetic corpus.
+**Research / course repository — not a product.** This is a PE6201 project with a
+synthetic, single-author corpus and no user interface or production deployment.
 
 ## Run in 30 seconds
 
