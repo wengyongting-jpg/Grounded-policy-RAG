@@ -47,7 +47,7 @@ provider and saved in `rag_results.json` — aggregated by
 These latency figures are **compute diagnostics**, not task-completion time,
 and are not the project's core evaluation metric (that is citation-grounded
 answer correctness). Human task-completion time is measured separately by the
-independent user study (`docs/user_study_protocol.md`).
+independent user study (`docs/appendix/user_study_protocol.md`).
 
 ## 3. Why only 15 of 22 cases incur model cost
 
@@ -184,6 +184,6 @@ cost, complexity, and external dependency for the intended enterprise
 policy-assistance use case.
 
 Human task-completion time remains a separate measurement: the protocol and
-analysis tooling are in place (`docs/user_study_protocol.md`,
-`evaluation/analyze_user_study.py`), and the study is run by independent
+analysis tooling are in place (`docs/appendix/user_study_protocol.md`,
+`docs/appendix/analyze_user_study.py`), and the study is run by independent
 testers rather than inferred from system latency.

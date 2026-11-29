@@ -2,7 +2,7 @@
 
 ## 1. Product Overview
 
-The Grounded Enterprise Policy & Procedure Assistant is a decision-support system for procurement and finance staff. It helps users retrieve relevant policy evidence and determine whether the available evidence is sufficient to answer a procurement-related question.
+The Grounded Policy Assistant is a decision-support system for procurement and finance staff. It helps users retrieve relevant policy evidence and determine whether the available evidence is sufficient to answer a procurement-related question.
 
 The system does not autonomously approve purchases, reject transactions, place orders, or execute procurement actions.
 

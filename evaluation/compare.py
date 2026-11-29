@@ -41,9 +41,9 @@ Three important honesty rules are enforced here:
      NOT write the 16 policy documents and has no prior familiarity with
      where each rule lives — takes to complete the policy-search task using
      each system. It is NOT the same as system compute latency. It is
-     measured by the independent user study (docs/user_study_protocol.md;
-     data in evaluation/results/user_study_results.csv, analysed by
-     evaluation/analyze_user_study.py). System latency is reported separately
+     measured by the independent user study (docs/appendix/user_study_protocol.md;
+     data in docs/appendix/results/user_study_results.csv, analysed by
+     docs/appendix/analyze_user_study.py). System latency is reported separately
      as a distinct, measured quantity.
 
   3. RAG answer-level metrics come from the EXECUTED final Foundation Model
@@ -75,7 +75,9 @@ RUNS_DIR = os.path.join(RESULTS_DIR, "runs")
 BASELINE_PATH = os.path.join(RESULTS_DIR, "baseline_results.json")
 RAG_RETRIEVAL_PATH = os.path.join(RESULTS_DIR, "rag_retrieval_results.json")
 EVAL_BASELINE_PATH = os.path.join(RESULTS_DIR, "evaluation_baseline.json")
-USER_STUDY_SUMMARY_PATH = os.path.join(RESULTS_DIR, "user_study_summary.json")
+USER_STUDY_SUMMARY_PATH = os.path.join(
+    REPO_ROOT, "docs", "appendix", "results", "user_study_summary.json"
+)
 GROUND_TRUTH_PATH = os.path.join(REPO_ROOT, "ground_truth.json")
 
 # Executed evidence is immutable. Runners write to results/runs/<timestamp>/.
@@ -256,8 +258,8 @@ def majority_class_baseline(eval_rag: Dict) -> Dict:
 def user_study_block() -> Dict:
     """Read the independent user-study summary if it exists.
 
-    The summary is produced by evaluation/analyze_user_study.py from
-    evaluation/results/user_study_results.csv (see docs/user_study_protocol.md).
+    The summary is produced by docs/appendix/analyze_user_study.py from
+    docs/appendix/results/user_study_results.csv (see docs/appendix/user_study_protocol.md).
     If no data has been collected yet (the default: the study is an optional
     extension), the metric is reported as OPTIONAL_EXTENSION_NOT_CONDUCTED —
     never fabricated.
@@ -276,9 +278,9 @@ def user_study_block() -> Dict:
             "written it -- that would understate baseline search time for "
             "both systems and bias the comparison."
         ),
-        "protocol": "docs/user_study_protocol.md",
-        "data_file": "evaluation/results/user_study_results.csv",
-        "analysis_script": "evaluation/analyze_user_study.py",
+        "protocol": "docs/appendix/user_study_protocol.md",
+        "data_file": "docs/appendix/results/user_study_results.csv",
+        "analysis_script": "docs/appendix/analyze_user_study.py",
     }
     if not os.path.exists(USER_STUDY_SUMMARY_PATH):
         base.update({

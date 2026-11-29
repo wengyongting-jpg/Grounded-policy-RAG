@@ -2,7 +2,7 @@
 baseline/keyword_search.py
 ===========================
 
-NON-AI BASELINE for the Grounded Enterprise Policy & Procedure Assistant (PE6201).
+NON-AI BASELINE for the Grounded Policy Assistant (PE6201).
 
 This is a deliberately SIMPLE, traditional keyword-based search over the SAME
 15 SynthCorp procurement policy documents used by the RAG system.

@@ -67,7 +67,7 @@ Rules during the study:
 ## 3. Data recording
 
 Record one row per (participant, question, method) attempt in
-`evaluation/results/user_study_results.csv`:
+`docs/appendix/results/user_study_results.csv`:
 
 | Column | Meaning |
 |---|---|
@@ -85,10 +85,10 @@ No rows are ever invented to reach a target number.
 Run:
 
 ```bash
-python evaluation/analyze_user_study.py
+python docs/appendix/analyze_user_study.py
 ```
 
-This reads the CSV and writes `evaluation/results/user_study_summary.json`
+This reads the CSV and writes `docs/appendix/results/user_study_summary.json`
 with:
 
 - participants, per-method attempt counts;

@@ -2,8 +2,8 @@
 app/streamlit_app.py
 ====================
 
-STAGE 9/10 — Streamlit MVP demonstration interface for the Grounded Enterprise
-Policy & Procedure Assistant.
+STAGE 9/10 — Streamlit MVP demonstration interface for the Grounded Policy
+Assistant.
 
 This is a decision-support assistant, not an autonomous policy authority. It:
   * takes a procurement-policy question,
@@ -72,7 +72,7 @@ def main() -> None:
         layout="wide",
     )
 
-    st.title("Grounded Enterprise Policy & Procedure Assistant")
+    st.title("Grounded Policy Assistant")
 
     st.caption(
         "Decision-support assistant for SynthCorp procurement policy questions. "

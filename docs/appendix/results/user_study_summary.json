@@ -1,7 +1,7 @@
 {
   "metric": "median task-completion time (human, wall-clock)",
-  "protocol": "docs/user_study_protocol.md",
-  "data_file": "evaluation/results/user_study_results.csv",
+  "protocol": "docs/appendix/user_study_protocol.md",
+  "data_file": "docs/appendix/results/user_study_results.csv",
   "target": "reduce median task-completion time by >= 50% vs the keyword-search baseline (tested, not assumed)",
   "honesty_note": "All figures are aggregated from the recorded rows only. No data points were added, removed, or adjusted to reach the target.",
   "status": "OPTIONAL_EXTENSION_NOT_CONDUCTED",
