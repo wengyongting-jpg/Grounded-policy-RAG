@@ -60,8 +60,7 @@ metric, rather than reading a stale grading snapshot.
 
 ## Documentation
 
-- `docs/abstention_methodology.md` — thresholds and calibration.
-- `docs/failure_analysis.md` — failure cases and scope.
+- `docs/` — methodology, failures, product north star and decision retrospective.
 
 ## Module 2 — Text-to-SQL
 
