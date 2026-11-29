@@ -2,7 +2,7 @@
 
 The source CSV contains real, anonymous participant data only. Empty or
 incomplete data never produces metric values. See
-``docs/external_blind_question_protocol.md``.
+``docs/appendix/external_blind_question_protocol.md``.
 """
 
 from __future__ import annotations
@@ -127,8 +127,8 @@ def validate_rows(rows: List[Dict[str, str]]) -> List[str]:
 def _base_summary() -> Dict:
     return {
         "study": "external blind procurement-policy questions",
-        "protocol": "docs/external_blind_question_protocol.md",
-        "data_file": "evaluation/results/external_blind_study.csv",
+        "protocol": "docs/appendix/external_blind_question_protocol.md",
+        "data_file": "docs/appendix/results/external_blind_study.csv",
         "evaluation_scope": SCOPE,
         "sample_requirements": {
             "external_participants": "5-10",

@@ -20,7 +20,7 @@
   addresses, employers, or other identifying information in the committed CSV.
 
 This is a small, external-authored robustness probe. It does not replace the
-separate task-time protocol in `docs/user_study_protocol.md`.
+separate task-time protocol in `docs/appendix/user_study_protocol.md`.
 
 ## 2. Collection procedure
 
@@ -46,7 +46,7 @@ separate task-time protocol in `docs/user_study_protocol.md`.
 
 ## 3. Data file
 
-Record rows in `evaluation/results/external_blind_study.csv`:
+Record rows in `docs/appendix/results/external_blind_study.csv`:
 
 | Column | Required value / meaning |
 |---|---|
@@ -72,13 +72,13 @@ the different manual-vs-RAG task-time study.
 Run:
 
 ```bash
-py -3 evaluation/analyze_external_blind_study.py
+py -3 docs/appendix/analyze_external_blind_study.py
 ```
 
 The script writes:
 
-- `evaluation/results/external_blind_study_summary.json`
-- `evaluation/results/external_blind_study_report.md`
+- `docs/appendix/results/external_blind_study_summary.json`
+- `docs/appendix/results/external_blind_study_report.md`
 
 It refuses to calculate metrics unless all sample and schema requirements pass.
 An empty or incomplete CSV produces `NOT_CONDUCTED` or `COLLECTION_INCOMPLETE`,

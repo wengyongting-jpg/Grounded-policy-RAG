@@ -197,7 +197,7 @@ The baseline has **$0 API cost**.
 
 The RAG system incurs Foundation Model API cost only for answer-generation cases. The final run: 15 FM calls across 22 cases, total API cost approximately **US$0.00483**, recomputed by `evaluation/compare.py` from the saved per-call usage data — not estimated.
 
-An independent human task-completion study is an **optional extension and was not required for the current evaluation**; the protocol (`docs/user_study_protocol.md`), recording template (`evaluation/results/user_study_results.csv`), and analysis script (`evaluation/analyze_user_study.py`) are in place.
+An independent human task-completion study is an **optional extension and was not required for the current evaluation**; the protocol (`docs/appendix/user_study_protocol.md`), recording template (`docs/appendix/results/user_study_results.csv`), and analysis script (`docs/appendix/analyze_user_study.py`) are archived in the appendix.
 
 ---
 

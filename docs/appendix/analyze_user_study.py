@@ -1,17 +1,17 @@
 """
-evaluation/analyze_user_study.py
+docs/appendix/analyze_user_study.py
 ================================
 
 Analyses the independent user-study measurements and writes
-evaluation/results/user_study_summary.json, which evaluation/compare.py then
+docs/appendix/results/user_study_summary.json, which evaluation/compare.py then
 picks up as the project's SECONDARY metric (median task-completion time).
 
-Input : evaluation/results/user_study_results.csv
+Input : docs/appendix/results/user_study_results.csv
          Columns: participant_id, question_id, method (manual|rag),
                   completion_time_seconds, correct (true|false)
-         See docs/user_study_protocol.md for the collection protocol.
+         See docs/appendix/user_study_protocol.md for the collection protocol.
 
-Output: evaluation/results/user_study_summary.json
+Output: docs/appendix/results/user_study_summary.json
 
 Honesty rule: this script only aggregates what is actually in the CSV. If the
 CSV has no data rows, the summary is written with status
@@ -19,7 +19,7 @@ OPTIONAL_EXTENSION_NOT_CONDUCTED and no medians are fabricated. If the measured
 reduction is below the 50% target, it is reported as-is.
 
 Run:
-    python evaluation/analyze_user_study.py
+    python docs/appendix/analyze_user_study.py
 """
 
 from __future__ import annotations
@@ -74,8 +74,8 @@ def method_stats(rows: List[Dict], method: str) -> Dict:
 def main() -> None:
     base = {
         "metric": "median task-completion time (human, wall-clock)",
-        "protocol": "docs/user_study_protocol.md",
-        "data_file": "evaluation/results/user_study_results.csv",
+        "protocol": "docs/appendix/user_study_protocol.md",
+        "data_file": "docs/appendix/results/user_study_results.csv",
         "target": (
             f"reduce median task-completion time by >= {TARGET_REDUCTION_PCT:.0f}% "
             "vs the keyword-search baseline (tested, not assumed)"
@@ -113,10 +113,10 @@ def main() -> None:
     participants = sorted({r["participant_id"].strip() for r in rows})
 
     reduction = None
-  if (
-    manual["median_time_seconds"] is not None
-    and rag["median_time_seconds"] is not None
-):
+    if (
+        manual["median_time_seconds"] is not None
+        and rag["median_time_seconds"] is not None
+    ):
         reduction = round(
             (manual["median_time_seconds"] - rag["median_time_seconds"])
             / manual["median_time_seconds"] * 100.0,

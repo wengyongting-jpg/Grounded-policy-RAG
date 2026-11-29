@@ -1,7 +1,7 @@
 {
   "study": "external blind procurement-policy questions",
-  "protocol": "docs/external_blind_question_protocol.md",
-  "data_file": "evaluation/results/external_blind_study.csv",
+  "protocol": "docs/appendix/external_blind_question_protocol.md",
+  "data_file": "docs/appendix/results/external_blind_study.csv",
   "evaluation_scope": "External-authored questions; proxy metrics only; not an effectiveness evaluation.",
   "sample_requirements": {
     "external_participants": "5-10",
