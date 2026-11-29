@@ -1,0 +1,2 @@
+# Keep the checksum manifest LF-only so `sha256sum -c` works on Linux CI.
+evaluation/results/frozen/SHA256SUMS text eol=lf

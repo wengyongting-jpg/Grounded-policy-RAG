@@ -65,8 +65,8 @@ metric, rather than reading a stale grading snapshot.
 
 ## Module 2 — Text-to-SQL
 
-The JOIN-path agent lives in its own repository and is not vendored here:
-[wengyongting-jpg/sql-table-join](https://github.com/wengyongting-jpg/sql-table-join).
+The JOIN-path agent is kept in a separate, currently private repository and is not
+vendored here.
 
 ## License
 
