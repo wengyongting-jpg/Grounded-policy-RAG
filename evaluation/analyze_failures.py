@@ -34,7 +34,7 @@ RESULTS_DIR = os.path.join(HERE, "results")
 
 STAGE3_PATH = os.path.join(RESULTS_DIR, "stage3_results.json")
 RAG_RET_PATH = os.path.join(RESULTS_DIR, "rag_retrieval_results.json")
-RAG_RESULTS_PATH = os.path.join(RESULTS_DIR, "rag_results.json")
+RAG_RESULTS_PATH = os.path.join(RESULTS_DIR, "frozen", "rag_results.json")
 OUT_PATH = os.path.join(RESULTS_DIR, "failure_analysis.json")
 
 

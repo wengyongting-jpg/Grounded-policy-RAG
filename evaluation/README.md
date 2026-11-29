@@ -72,7 +72,18 @@ They cover:
 - failure analysis
 - edge-case analysis
 
-Please refer to the project `README.md` for environment setup and execution instructions.
+Executed evidence lives in `results/frozen/` with `SHA256SUMS`. New runs are
+written to `results/runs/<timestamp>/` and never overwrite the frozen files.
+
+```bash
+python evaluation/run_rag.py
+python evaluation/evaluate.py --results evaluation/results/runs/<timestamp>/rag_results.json
+python evaluation/compare.py                  # newest local run
+python evaluation/compare.py --use-frozen     # the published executed run
+```
+
+If the active run is `PENDING_EXECUTION`, `compare.py` reports the primary
+metric as N/A rather than reusing a previous human-grading snapshot.
 
 ## 6. Result Interpretation
 

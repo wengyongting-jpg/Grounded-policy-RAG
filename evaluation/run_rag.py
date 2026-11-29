@@ -4,7 +4,12 @@ evaluation/run_rag.py
 
 STAGE 6 — Run the full RAG answer pipeline (retrieval + deterministic decision +
 optional Foundation Model) over the 22 HELD-OUT ground-truth test cases and save
-the raw system output to evaluation/results/rag_results.json.
+the raw system output to a NEW directory:
+
+    evaluation/results/runs/<UTC timestamp>/rag_results.json
+
+It never writes over evaluation/results/frozen/, which holds the executed
+evidence with SHA256 checksums.
 
 This does NOT score anything (that is evaluate.py). It only records what the
 system produced. If no API key is configured, ANSWERED_ELIGIBLE cases are
@@ -21,11 +26,13 @@ Run:
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import statistics
 import sys
 from collections import Counter
+from datetime import datetime, timezone
 from typing import Dict, List
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,8 +43,7 @@ from rag_answer import RagAnswerPipeline  # noqa: E402
 from model_client import load_config  # noqa: E402
 
 GROUND_TRUTH_PATH = os.path.join(REPO_ROOT, "ground_truth.json")
-RESULTS_DIR = os.path.join(HERE, "results")
-RESULTS_PATH = os.path.join(RESULTS_DIR, "rag_results.json")
+RUNS_DIR = os.path.join(HERE, "results", "runs")
 
 TOP_K = 5
 
@@ -100,22 +106,33 @@ def run() -> Dict:
     }
 
 
-def save(payload: Dict) -> None:
-    os.makedirs(RESULTS_DIR, exist_ok=True)
-    with open(RESULTS_PATH, "w", encoding="utf-8") as fh:
+def save(payload: Dict, out_path: str) -> None:
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, indent=2, ensure_ascii=False)
         fh.write("\n")
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "--out-dir",
+        help="optional run directory (default: evaluation/results/runs/<UTC timestamp>)",
+    )
+    args = ap.parse_args()
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    out_dir = args.out_dir or os.path.join(RUNS_DIR, stamp)
+    out_path = os.path.join(out_dir, "rag_results.json")
+
     payload = run()
-    save(payload)
+    save(payload, out_path)
     m = payload["_meta"]
     print("STAGE 6 — RAG pipeline run over 22 held-out cases")
     print("model execution :", m["model_execution"])
     print("action counts   :", m["predicted_action_counts"])
     print("retrieval median:", m["retrieval_latency_ms_median"], "ms")
-    print("saved to        :", RESULTS_PATH)
+    print("saved to        :", out_path)
 
 
 if __name__ == "__main__":

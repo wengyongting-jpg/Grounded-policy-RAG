@@ -41,7 +41,7 @@ scoring scheme):
 Usage:
     python evaluation/evaluate.py --system baseline
     python evaluation/evaluate.py --system rag
-    python evaluation/evaluate.py --results evaluation/results/rag_results.json
+    python evaluation/evaluate.py --results evaluation/results/runs/<timestamp>/rag_results.json
 
 The baseline is retrieval-only (no action decision), so for the baseline we
 evaluate ONLY the objective retrieval-grounding dimension and clearly record
@@ -64,7 +64,9 @@ GROUND_TRUTH_PATH = os.path.join(REPO_ROOT, "ground_truth.json")
 
 SYSTEM_FILES = {
     "baseline": os.path.join(RESULTS_DIR, "baseline_results.json"),
-    "rag": os.path.join(RESULTS_DIR, "rag_results.json"),
+    # Default RAG input is the frozen executed evidence, not the latest local
+    # run. Pass --results to score a run under evaluation/results/runs/.
+    "rag": os.path.join(RESULTS_DIR, "frozen", "rag_results.json"),
 }
 
 # Actions that mean "the system produced a substantive answer".
@@ -315,6 +317,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--system", choices=list(SYSTEM_FILES), help="baseline or rag")
     ap.add_argument("--results", help="explicit path to a results json")
+    ap.add_argument("--out", help="explicit path for the evaluation json")
     args = ap.parse_args()
 
     if args.results:
@@ -329,8 +332,17 @@ def main() -> None:
     report = evaluate_file(path, hint)
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
-    # Save alongside the results.
-    out_path = os.path.join(RESULTS_DIR, f"evaluation_{report['system']}.json")
+    # Save alongside the results unless an explicit path is given. A run under
+    # results/runs/<timestamp>/ therefore keeps its evidence together.
+    if args.out:
+        out_path = args.out
+    elif os.path.dirname(os.path.abspath(path)) == os.path.join(RESULTS_DIR, "frozen"):
+        out_path = os.path.join(RESULTS_DIR, f"evaluation_{report['system']}_recomputed.json")
+    else:
+        out_path = os.path.join(
+            os.path.dirname(os.path.abspath(path)),
+            f"evaluation_{report['system']}.json",
+        )
     with open(out_path, "w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=2, ensure_ascii=False)
         fh.write("\n")

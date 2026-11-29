@@ -3,3 +3,10 @@
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# Local evaluation runs and generated files (the executed evidence is frozen
+# under evaluation/results/frozen/ and must not be overwritten).
+evaluation/results/runs/
+evaluation/results/comparison.json
+evaluation/results/evaluation_*_recomputed.json

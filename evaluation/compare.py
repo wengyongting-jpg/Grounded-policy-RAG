@@ -3,8 +3,18 @@ evaluation/compare.py
 =====================
 
 STAGE 7 — Fair baseline vs RAG comparison over the SAME 22 held-out cases, using
-the SAME ground truth and scoring criteria. Produces
-evaluation/results/comparison.json.
+the SAME ground truth and scoring criteria.
+
+The executed evidence is frozen under evaluation/results/frozen/ (see
+SHA256SUMS). Runners write to evaluation/results/runs/<timestamp>/, so a local
+run can never overwrite the published evidence.
+
+    python evaluation/compare.py                 # newest local run
+    python evaluation/compare.py --use-frozen    # executed snapshot
+
+If the active run reports model_execution=PENDING_EXECUTION, the primary metric
+is printed as N/A (no model run) instead of reading a stale human-grading
+snapshot.
 
 Every figure in the output is recomputed from the saved per-case result files
 (evaluation/results/*.json) each time this script runs — no number is
@@ -49,6 +59,7 @@ Run:
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -58,15 +69,33 @@ from typing import Dict, List, Optional
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(HERE)
 RESULTS_DIR = os.path.join(HERE, "results")
+FROZEN_DIR = os.path.join(RESULTS_DIR, "frozen")
+RUNS_DIR = os.path.join(RESULTS_DIR, "runs")
 
 BASELINE_PATH = os.path.join(RESULTS_DIR, "baseline_results.json")
 RAG_RETRIEVAL_PATH = os.path.join(RESULTS_DIR, "rag_retrieval_results.json")
-RAG_RESULTS_PATH = os.path.join(RESULTS_DIR, "rag_results.json")
 EVAL_BASELINE_PATH = os.path.join(RESULTS_DIR, "evaluation_baseline.json")
-EVAL_RAG_PATH = os.path.join(RESULTS_DIR, "evaluation_rag.json")
 USER_STUDY_SUMMARY_PATH = os.path.join(RESULTS_DIR, "user_study_summary.json")
-COMPARISON_PATH = os.path.join(RESULTS_DIR, "comparison.json")
 GROUND_TRUTH_PATH = os.path.join(REPO_ROOT, "ground_truth.json")
+
+# Executed evidence is immutable. Runners write to results/runs/<timestamp>/.
+FROZEN_RAG_PATH = os.path.join(FROZEN_DIR, "rag_results.json")
+FROZEN_EVAL_RAG_PATH = os.path.join(FROZEN_DIR, "evaluation_rag.json")
+
+
+def latest_run_dir() -> Optional[str]:
+    """Return the newest results/runs/<timestamp>/ that has a model run."""
+    if not os.path.isdir(RUNS_DIR):
+        return None
+    candidates = sorted(
+        (
+            os.path.join(RUNS_DIR, name)
+            for name in os.listdir(RUNS_DIR)
+            if os.path.isfile(os.path.join(RUNS_DIR, name, "rag_results.json"))
+        ),
+        reverse=True,
+    )
+    return candidates[0] if candidates else None
 
 # The answer-level failures identified by the human rule-accuracy grading
 # (evaluation/results/rule_accuracy_manual.json). Documented in
@@ -288,12 +317,77 @@ def user_study_block() -> Dict:
     return base
 
 
+def _pending_primary() -> Dict:
+    """Primary metric when the active run has no executed model calls."""
+    return {
+        "status": "N/A (no model run)",
+        "definition": (
+            "For every case where a substantive answer is expected "
+            "(expected_action == 'ANSWERED'): correct iff the system answered "
+            "(not abstain/clarify) AND cited an expected source AND a human "
+            "grader marked the answer text correct against expected_answer. "
+            "This is the PRIMARY metric on the fixed ground-truth set."
+        ),
+        "total_answerable_cases": 12,
+        "scorable": None,
+        "correct": None,
+        "accuracy_over_scorable": None,
+        "pending": None,
+        "incorrect_cases": {},
+        "how_scored": (
+            "Not computed. The active run reports model_execution="
+            "PENDING_EXECUTION, so there is no answer text to grade. Re-run "
+            "with an API key, or pass --use-frozen to read the executed "
+            "snapshot in evaluation/results/frozen/."
+        ),
+        "baseline": "N/A (retrieval-only; produces no answer text to grade)",
+    }
+
+
+def _pending_component(note: str) -> Dict:
+    return {"status": "N/A (no model run)", "note": note}
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser(
+        description="Recompute the baseline vs RAG comparison from saved results."
+    )
+    ap.add_argument(
+        "--use-frozen",
+        action="store_true",
+        help=(
+            "read the executed evidence in evaluation/results/frozen/ instead "
+            "of the newest run in evaluation/results/runs/"
+        ),
+    )
+    ap.add_argument(
+        "--run",
+        help="path to a specific evaluation/results/runs/<timestamp>/ directory",
+    )
+    args = ap.parse_args()
+
+    if args.use_frozen:
+        rag_path = FROZEN_RAG_PATH
+        eval_rag_path = FROZEN_EVAL_RAG_PATH
+        comparison_path = os.path.join(RESULTS_DIR, "comparison.json")
+        source = "frozen executed evidence"
+    else:
+        run_dir = args.run or latest_run_dir()
+        if not run_dir:
+            raise SystemExit(
+                "No model run found under evaluation/results/runs/. Run "
+                "`python evaluation/run_rag.py` first, or pass --use-frozen to "
+                "read the executed snapshot."
+            )
+        rag_path = os.path.join(run_dir, "rag_results.json")
+        eval_rag_path = os.path.join(run_dir, "evaluation_rag.json")
+        comparison_path = os.path.join(run_dir, "comparison.json")
+        source = f"active run {os.path.basename(os.path.normpath(run_dir))}"
+
     baseline = load(BASELINE_PATH)
     rag_ret = load(RAG_RETRIEVAL_PATH)
-    rag_full = load(RAG_RESULTS_PATH)
+    rag_full = load(rag_path)
     eval_baseline = load(EVAL_BASELINE_PATH)
-    eval_rag = load(EVAL_RAG_PATH)
 
     baseline_lat = median_latency(baseline["results"], "latency_ms")
     rag_ret_lat_stage2 = median_latency(rag_ret["results"], "latency_ms")
@@ -301,7 +395,18 @@ def main() -> None:
 
     usage = model_usage_stats(rag_full)
     executed = usage["model_execution"] == "EXECUTED"
-    primary = eval_rag["primary_metric_citation_grounded_answer_correctness"]
+
+    if executed:
+        if not os.path.exists(eval_rag_path):
+            raise SystemExit(
+                f"The run has no scored evaluation file: {eval_rag_path}\n"
+                f"Run: python evaluation/evaluate.py --results {rag_path}"
+            )
+        eval_rag = load(eval_rag_path)
+        primary = eval_rag["primary_metric_citation_grounded_answer_correctness"]
+    else:
+        eval_rag = None
+        primary = _pending_primary()
 
     comparison = {
         "_meta": {
@@ -311,10 +416,12 @@ def main() -> None:
             "same_criteria": "evaluation/evaluate.py",
             "model_execution": usage["model_execution"],
             "model": usage["model"],
+            "evidence_source": source,
             "reproducibility": (
-                "Every figure in this file is recomputed by evaluation/compare.py "
-                "from the saved per-case results in evaluation/results/. "
-                "Re-run `python evaluation/compare.py` to regenerate."
+                "Every figure in this file is recomputed by "
+                "evaluation/compare.py from saved per-case results. The "
+                "executed snapshot is frozen under evaluation/results/frozen/ "
+                "with SHA256SUMS; new runs land in evaluation/results/runs/."
             ),
         },
 
@@ -327,21 +434,26 @@ def main() -> None:
             "correct": primary["correct"],
             "accuracy_over_scorable": primary["accuracy_over_scorable"],
             "pending": primary["pending"],
-            "incorrect_cases": {
-                k: v for k, v in ANSWER_LEVEL_FAILURES.items()
-            } if executed else {},
-            "how_scored": (
-                "Human-graded against expected_answer "
-                "(evaluation/results/rule_accuracy_manual.json): 12 answerable "
-                f"cases, {primary['correct']} correct, "
-                f"{len(ANSWER_LEVEL_FAILURES)} incorrect "
-                f"({', '.join(ANSWER_LEVEL_FAILURES)}) — all incorrect cases "
-                "were routed to the correct action with the expected evidence "
-                "retrieved and cited, but the generated answer failed the "
-                "conflict/supersession disclosure those cases require. See "
-                "docs/failure_analysis.md §3."
+            "incorrect_cases": (
+                {k: v for k, v in ANSWER_LEVEL_FAILURES.items()}
+                if executed else {}
             ),
-            "baseline": "N/A (retrieval-only; produces no answer text to grade)",
+            "how_scored": (
+                (
+                    "Human-graded against expected_answer "
+                    "(evaluation/results/rule_accuracy_manual.json): 12 answerable "
+                    f"cases, {primary['correct']} correct, "
+                    f"{len(ANSWER_LEVEL_FAILURES)} incorrect "
+                    f"({', '.join(ANSWER_LEVEL_FAILURES)}) — all incorrect cases "
+                    "were routed to the correct action with the expected evidence "
+                    "retrieved and cited, but the generated answer failed the "
+                    "conflict/supersession disclosure those cases require. See "
+                    "docs/failure_analysis.md §3."
+                ) if executed else primary["how_scored"]
+            ),
+            "baseline": primary.get(
+                "baseline", "N/A (retrieval-only; produces no answer text to grade)"
+            ),
         },
 
         # ---------------- SECONDARY METRIC: human task-completion time --------
@@ -364,104 +476,135 @@ def main() -> None:
         },
 
         # ---------------- COMPONENT DETAIL (feeds the primary metric) --------
-        "trivial_baselines_decision_metric": majority_class_baseline(eval_rag),
-        "answer_correctness": {
-            "baseline": "N/A (retrieval-only; produces no answer)",
-            "rag": {
-                "deterministic_action_accuracy_over_scorable":
-                    eval_rag["action_correctness"]["accuracy_over_scorable"],
-                "scorable": eval_rag["action_correctness"]["scorable"],
-                "pending_model_execution":
-                    eval_rag["action_correctness"]["pending_model_execution"],
-                "final_answer_correctness": (
-                    primary["accuracy_over_scorable"] if executed
-                    else "PENDING EXECUTION (no model)"
+        "trivial_baselines_decision_metric": (
+            majority_class_baseline(eval_rag) if executed else
+            _pending_component(
+                "Decision baselines are computed from the frozen label "
+                "distribution; the RAG decision accuracy needs an executed run."
+            )
+        ),
+        "answer_correctness": (
+            {
+                "baseline": "N/A (retrieval-only; produces no answer)",
+                "rag": {
+                    "deterministic_action_accuracy_over_scorable":
+                        eval_rag["action_correctness"]["accuracy_over_scorable"],
+                    "scorable": eval_rag["action_correctness"]["scorable"],
+                    "pending_model_execution":
+                        eval_rag["action_correctness"]["pending_model_execution"],
+                    "final_answer_correctness": primary["accuracy_over_scorable"],
+                },
+            } if executed else _pending_component(
+                "No answer text exists until the Foundation Model is executed."
+            )
+        ),
+        "evidence_grounding": (
+            {
+                "baseline_top1_hit_rate":
+                    eval_baseline["evidence_grounding"]["top1_source_hit_rate"],
+                "baseline_top3_hit_rate":
+                    eval_baseline["evidence_grounding"]["top3_source_hit_rate"],
+                "rag_grounding_hit_rate":
+                    eval_rag["evidence_grounding"]["hit_rate"],
+                "note": (
+                    "Objective retrieval grounding (expected source retrieved). "
+                    "Comparable across systems. Baseline uses token-overlap ranking; "
+                    "RAG uses TF-IDF cosine over paragraph chunks."
                 ),
-            },
-        },
-        "evidence_grounding": {
-            "baseline_top1_hit_rate":
-                eval_baseline["evidence_grounding"]["top1_source_hit_rate"],
-            "baseline_top3_hit_rate":
-                eval_baseline["evidence_grounding"]["top3_source_hit_rate"],
-            "rag_grounding_hit_rate":
-                eval_rag["evidence_grounding"]["hit_rate"],
-            "note": (
-                "Objective retrieval grounding (expected source retrieved). "
-                "Comparable across systems. Baseline uses token-overlap ranking; "
-                "RAG uses TF-IDF cosine over paragraph chunks."
-            ),
-        },
-        "ambiguous_and_insufficient_handling": {
-            "baseline": (
-                "Cannot abstain or ask for clarification — always returns "
-                "passages (5/5 insufficient cases return near-misses)."
-            ),
-            "rag": {
-                "ambiguous_clarification_correct":
-                    eval_rag["missing_ambiguous_handling"]["ambiguous"],
-                "insufficient_abstain":
-                    eval_rag["missing_ambiguous_handling"]["insufficient_evidence"],
-                "insufficient_evidence_two_layer_defence":
-                    two_layer_abstention(rag_full),
-            },
-        },
-        "rule_accuracy": {
-            "baseline": "N/A (no answer text)",
-            "rag": eval_rag["rule_accuracy"],
-        },
+            } if executed else _pending_component(
+                "The active run has no scored retrieval-grounding file."
+            )
+        ),
+        "ambiguous_and_insufficient_handling": (
+            {
+                "baseline": (
+                    "Cannot abstain or ask for clarification — always returns "
+                    "passages (5/5 insufficient cases return near-misses)."
+                ),
+                "rag": {
+                    "ambiguous_clarification_correct":
+                        eval_rag["missing_ambiguous_handling"]["ambiguous"],
+                    "insufficient_abstain":
+                        eval_rag["missing_ambiguous_handling"]["insufficient_evidence"],
+                    "insufficient_evidence_two_layer_defence":
+                        two_layer_abstention(rag_full),
+                },
+            } if executed else _pending_component(
+                "The two-layer abstention split needs an executed model run."
+            )
+        ),
+        "rule_accuracy": (
+            {"baseline": "N/A (no answer text)", "rag": eval_rag["rule_accuracy"]}
+            if executed else _pending_component("No answer text to grade.")
+        ),
         "api_token_cost": {
             "baseline": "$0 (no API, standard library only)",
             "rag": usage,
         },
 
         "summary": {
-            "final_measured_results": [
-                f"deterministic action correctness: "
-                f"{eval_rag['action_correctness']['correct']}/{eval_rag['action_correctness']['scorable']}",
-                f"evidence grounding: "
-                f"{eval_rag['evidence_grounding']['hits']}/{eval_rag['evidence_grounding']['scorable']}",
-                f"PRIMARY citation-grounded answer correctness: "
-                f"{primary['correct']}/{primary['scorable']} "
-                f"({primary['accuracy_over_scorable']})",
-                f"Foundation Model calls: {usage['fm_calls']} of {usage['total_cases']} cases",
-                f"total FM API cost: US${usage['total_cost_usd']}",
-                f"RAG retrieval median latency: {rag_ret_lat_final} ms",
-                f"RAG end-to-end median latency: "
-                f"{usage['end_to_end_latency_ms_median_all_cases']} ms",
-            ],
+            "final_measured_results": (
+                [
+                    f"deterministic action correctness: "
+                    f"{eval_rag['action_correctness']['correct']}/"
+                    f"{eval_rag['action_correctness']['scorable']}",
+                    f"evidence grounding: "
+                    f"{eval_rag['evidence_grounding']['hits']}/"
+                    f"{eval_rag['evidence_grounding']['scorable']}",
+                    f"PRIMARY citation-grounded answer correctness: "
+                    f"{primary['correct']}/{primary['scorable']} "
+                    f"({primary['accuracy_over_scorable']})",
+                    f"Foundation Model calls: {usage['fm_calls']} of "
+                    f"{usage['total_cases']} cases",
+                    f"total FM API cost: US${usage['total_cost_usd']}",
+                    f"RAG retrieval median latency: {rag_ret_lat_final} ms",
+                    f"RAG end-to-end median latency: "
+                    f"{usage['end_to_end_latency_ms_median_all_cases']} ms",
+                ] if executed else
+                [
+                    "PRIMARY citation-grounded answer correctness: "
+                    "N/A (no model run)",
+                    f"Foundation Model calls: 0 of {usage['total_cases']} cases",
+                    f"RAG retrieval median latency: {rag_ret_lat_final} ms",
+                ]
+            ),
             "headline": (
-                "RAG adds a clarify/abstain capability the baseline "
-                "structurally lacks, and the corpus contains a genuine "
-                "superseded-policy case and a genuine cross-document "
-                "contradiction (TC21/TC22) that the baseline cannot flag at "
-                "all. In the final EXECUTED run the RAG system achieved "
-                "22/22 deterministic action correctness, 17/17 evidence "
-                f"grounding, and {primary['correct']}/12 citation-grounded "
-                "answer correctness on the frozen 22-case set; the residual "
-                "failures (TC21, TC22) are conflict/supersession-disclosure "
-                "omissions in the generated answers, not retrieval or "
-                "routing errors."
+                (
+                    "RAG adds a clarify/abstain capability the baseline "
+                    "structurally lacks, and the corpus contains a genuine "
+                    "superseded-policy case and a genuine cross-document "
+                    "contradiction (TC21/TC22) that the baseline cannot flag at "
+                    "all. In the final EXECUTED run the RAG system achieved "
+                    "22/22 deterministic action correctness, 17/17 evidence "
+                    f"grounding, and {primary['correct']}/12 citation-grounded "
+                    "answer correctness on the frozen 22-case set; the residual "
+                    "failures (TC21, TC22) are conflict/supersession-disclosure "
+                    "omissions in the generated answers, not retrieval or "
+                    "routing errors."
+                ) if executed else
+                "No headline number: this run did not execute the Foundation "
+                "Model. The deterministic action layer still ran, but answer "
+                "correctness is not measurable without model output."
             ),
         },
     }
 
-    with open(COMPARISON_PATH, "w", encoding="utf-8") as fh:
+    with open(comparison_path, "w", encoding="utf-8") as fh:
         json.dump(comparison, fh, indent=2, ensure_ascii=False)
         fh.write("\n")
 
-    print("Wrote comparison to:", COMPARISON_PATH)
+    print("Wrote comparison to:", comparison_path)
+    print("Evidence source:", source)
     print("Model execution:", usage["model_execution"])
-    print("PRIMARY metric (citation-grounded answer correctness):",
-          f"{primary['correct']}/{primary['scorable']}",
-          f"({primary['accuracy_over_scorable']})")
+    if executed:
+        print("PRIMARY metric (citation-grounded answer correctness):",
+              f"{primary['correct']}/{primary['scorable']}",
+              f"({primary['accuracy_over_scorable']})")
+    else:
+        print("PRIMARY metric (citation-grounded answer correctness):",
+              "N/A (no model run)")
     print("User study (optional extension):",
           comparison["secondary_metric_task_completion_time"]["status"])
-    tb = comparison["trivial_baselines_decision_metric"]
-    print("Trivial decision baselines: majority-class",
-          tb["majority_class_decision_accuracy"], "/ keyword",
-          tb["keyword_baseline_decision_accuracy"], "/ RAG",
-          tb["rag_decision_accuracy"])
     print("FM calls:", usage["fm_calls"], "| total cost: US$", usage["total_cost_usd"])
     print("Baseline retrieval median latency:", baseline_lat, "ms")
     print("RAG retrieval median latency (final run):", rag_ret_lat_final, "ms")

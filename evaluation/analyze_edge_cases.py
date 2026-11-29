@@ -52,7 +52,7 @@ def main() -> None:
     gt = json.load(open(os.path.join(REPO_ROOT, "ground_truth.json"), encoding="utf-8"))
     cases = {c["test_case_id"]: c for c in gt["test_cases"]}
 
-    rag = json.load(open(os.path.join(RESULTS, "rag_results.json"), encoding="utf-8"))
+    rag = json.load(open(os.path.join(RESULTS, "frozen", "rag_results.json"), encoding="utf-8"))
     final = {r["test_case_id"]: r for r in rag["results"]}
 
     retriever = build_retriever()

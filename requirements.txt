@@ -10,6 +10,9 @@
 numpy==2.0.2
 scikit-learn==1.6.1
 
+# Test runner (the 11 unit tests under rag/ and baseline/).
+pytest==8.3.4
+
 # Stage 5 (Foundation Model client): the client uses ONLY the Python standard
 # library (urllib) to call an OpenAI-compatible endpoint, so no extra package is
 # required to run it. The API key is read from the environment / a local .env
